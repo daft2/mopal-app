@@ -1,0 +1,89 @@
+import React from 'react';
+import { View, Text, StyleSheet } from 'react-native';
+import { PalElement } from '../types';
+import { useTheme } from '../hooks/useTheme';
+import { getElementColor, getElementIcon } from '../utils/elementColors';
+
+type ElementBadgeProps = {
+  element: PalElement;
+  showLabel?: boolean;
+  size?: 'small' | 'medium' | 'large';
+};
+
+export const ElementBadge: React.FC<ElementBadgeProps> = ({
+  element,
+  showLabel = true,
+  size = 'medium',
+}) => {
+  const { theme } = useTheme();
+  const elementColor = getElementColor(element, theme.colors);
+  const icon = getElementIcon(element);
+
+  const sizeStyles = {
+    small: {
+      paddingHorizontal: theme.spacing.xs,
+      paddingVertical: 2,
+      fontSize: theme.fontSize.xs,
+      iconSize: 10,
+    },
+    medium: {
+      paddingHorizontal: theme.spacing.sm,
+      paddingVertical: theme.spacing.xs,
+      fontSize: theme.fontSize.sm,
+      iconSize: 12,
+    },
+    large: {
+      paddingHorizontal: theme.spacing.md,
+      paddingVertical: theme.spacing.sm,
+      fontSize: theme.fontSize.md,
+      iconSize: 16,
+    },
+  };
+
+  const currentSize = sizeStyles[size];
+
+  return (
+    <View
+      style={[
+        styles.badge,
+        {
+          backgroundColor: `${elementColor}20`,
+          borderColor: elementColor,
+          paddingHorizontal: currentSize.paddingHorizontal,
+          paddingVertical: currentSize.paddingVertical,
+          borderRadius: theme.borderRadius.full,
+        },
+      ]}
+    >
+      <Text style={{ fontSize: currentSize.iconSize }}>{icon}</Text>
+      {showLabel && (
+        <Text
+          style={[
+            styles.label,
+            {
+              color: elementColor,
+              fontSize: currentSize.fontSize,
+              marginLeft: theme.spacing.xs,
+            },
+          ]}
+        >
+          {element.charAt(0).toUpperCase() + element.slice(1)}
+        </Text>
+      )}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+  },
+  label: {
+    fontWeight: '600',
+    textTransform: 'capitalize',
+  },
+});
+
+export default ElementBadge;
