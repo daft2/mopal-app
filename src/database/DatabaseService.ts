@@ -78,6 +78,22 @@ class DatabaseService {
     }
   }
 
+  /**
+   * Run operations within a transaction
+   */
+  async withTransaction<T>(operation: () => Promise<T>): Promise<T> {
+    const db = this.getDb();
+    await db.execAsync('BEGIN TRANSACTION');
+    try {
+      const result = await operation();
+      await db.execAsync('COMMIT');
+      return result;
+    } catch (error) {
+      await db.execAsync('ROLLBACK');
+      throw error;
+    }
+  }
+
   // ==================== PAL OPERATIONS ====================
 
   /**

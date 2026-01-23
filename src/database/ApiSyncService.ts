@@ -141,13 +141,25 @@ class ApiSyncService {
 
       let palsUpdated = 0;
 
-      for (const apiPal of apiPals) {
+      // Process in batches with transaction to avoid database locking
+      const batchSize = 10;
+      for (let i = 0; i < apiPals.length; i += batchSize) {
+        const batch = apiPals.slice(i, i + batchSize);
+
         try {
-          await this.syncPal(apiPal);
-          palsUpdated++;
+          await databaseService.withTransaction(async () => {
+            for (const apiPal of batch) {
+              await this.syncPal(apiPal);
+              palsUpdated++;
+            }
+          });
+          console.log(`Synced batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(apiPals.length / batchSize)}`);
         } catch (error) {
-          console.error(`Failed to sync Pal ${apiPal.name}:`, error);
+          console.error(`Failed to sync batch starting at ${i}:`, error);
         }
+
+        // Small delay between batches to prevent locking
+        await new Promise(resolve => setTimeout(resolve, 100));
       }
 
       // Update sync metadata
