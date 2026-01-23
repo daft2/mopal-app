@@ -143,6 +143,10 @@ class DatabaseService {
     element?: string;
     rarity?: number;
     search?: string;
+    workSkill?: string;
+    workSkillLevel?: number;
+    sortBy?: 'id' | 'name' | 'rarity';
+    sortOrder?: 'asc' | 'desc';
     limit?: number;
     offset?: number;
   }): Promise<Pal[]> {
@@ -151,11 +155,19 @@ class DatabaseService {
     let query = 'SELECT DISTINCT p.* FROM pals p';
     const params: any[] = [];
     const conditions: string[] = [];
+    const joins: string[] = [];
 
     if (options?.element && options.element !== 'all') {
-      query += ' LEFT JOIN pal_types pt ON p.id = pt.pal_id';
+      joins.push('LEFT JOIN pal_types pt ON p.id = pt.pal_id');
       conditions.push('pt.type = ?');
       params.push(options.element);
+    }
+
+    if (options?.workSkill && options.workSkill !== 'all') {
+      joins.push('LEFT JOIN pal_suitability ps ON p.id = ps.pal_id');
+      conditions.push('ps.type = ? AND ps.level >= ?');
+      params.push(options.workSkill);
+      params.push(options.workSkillLevel || 1);
     }
 
     if (options?.rarity && options.rarity > 0) {
@@ -169,11 +181,18 @@ class DatabaseService {
       params.push(searchTerm, searchTerm);
     }
 
+    if (joins.length > 0) {
+      query += ' ' + joins.join(' ');
+    }
+
     if (conditions.length > 0) {
       query += ' WHERE ' + conditions.join(' AND ');
     }
 
-    query += ' ORDER BY p.id';
+    // Sorting
+    const sortColumn = options?.sortBy === 'name' ? 'p.name' : options?.sortBy === 'rarity' ? 'p.rarity' : 'p.id';
+    const sortOrder = options?.sortOrder === 'desc' ? 'DESC' : 'ASC';
+    query += ` ORDER BY ${sortColumn} ${sortOrder}`;
 
     if (options?.limit) {
       query += ' LIMIT ?';
@@ -491,6 +510,74 @@ class DatabaseService {
     }
 
     return results;
+  }
+
+  // ==================== ITEM OPERATIONS ====================
+
+  /**
+   * Get all unique items from drops
+   */
+  async getAllItems(options?: { search?: string }): Promise<Array<{ name: string; palCount: number }>> {
+    const db = this.getDb();
+
+    let query = `
+      SELECT item_name as name, COUNT(DISTINCT pal_id) as palCount
+      FROM pal_drops
+    `;
+    const params: any[] = [];
+
+    if (options?.search) {
+      query += ' WHERE item_name LIKE ?';
+      params.push(`%${options.search}%`);
+    }
+
+    query += ' GROUP BY item_name ORDER BY item_name';
+
+    const rows = await db.getAllAsync<{ name: string; palCount: number }>(query, params);
+    return rows;
+  }
+
+  /**
+   * Get all Pals that drop a specific item
+   */
+  async getPalsByItemDrop(itemName: string): Promise<Array<{ pal: Pal; dropRate: number; minQty: number; maxQty: number }>> {
+    const db = this.getDb();
+
+    const drops = await db.getAllAsync<PalDropRecord & { pal_name: string }>(
+      `SELECT pd.*, p.name as pal_name
+       FROM pal_drops pd
+       JOIN pals p ON pd.pal_id = p.id
+       WHERE pd.item_name = ?
+       ORDER BY pd.drop_rate DESC`,
+      [itemName]
+    );
+
+    const results: Array<{ pal: Pal; dropRate: number; minQty: number; maxQty: number }> = [];
+
+    for (const drop of drops) {
+      const pal = await this.getPalById(drop.pal_id);
+      if (pal) {
+        results.push({
+          pal,
+          dropRate: drop.drop_rate,
+          minQty: drop.min_quantity,
+          maxQty: drop.max_quantity,
+        });
+      }
+    }
+
+    return results;
+  }
+
+  /**
+   * Get total count of unique items
+   */
+  async getItemCount(): Promise<number> {
+    const db = this.getDb();
+    const result = await db.getFirstAsync<{ count: number }>(
+      'SELECT COUNT(DISTINCT item_name) as count FROM pal_drops'
+    );
+    return result?.count || 0;
   }
 
   // ==================== METADATA OPERATIONS ====================

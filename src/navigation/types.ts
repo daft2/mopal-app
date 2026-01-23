@@ -7,6 +7,7 @@ export type RootStackParamList = {
 
 export type BottomTabParamList = {
   Paldex: undefined;
+  ItemDex: undefined;
   Breeding: undefined;
   Settings: undefined;
 };

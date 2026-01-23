@@ -8,6 +8,7 @@ import {
   SafeAreaView,
   ActivityIndicator,
   RefreshControl,
+  TouchableOpacity,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme, useDatabase } from '../hooks';
@@ -34,6 +35,25 @@ const elements: Array<'all' | PalElement> = [
 
 const rarities = ['all', 'common', 'uncommon', 'rare', 'epic', 'legendary'];
 
+const workSkills = [
+  'all',
+  'kindling',
+  'watering',
+  'planting',
+  'electricity',
+  'handiwork',
+  'gathering',
+  'lumbering',
+  'mining',
+  'medicine',
+  'cooling',
+  'transporting',
+  'farming',
+];
+
+type SortOption = 'id' | 'name' | 'rarity';
+type SortOrder = 'asc' | 'desc';
+
 export const PaldexScreen: React.FC<PaldexScreenProps> = ({ navigation }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -45,7 +65,11 @@ export const PaldexScreen: React.FC<PaldexScreenProps> = ({ navigation }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedElement, setSelectedElement] = useState<string>('all');
   const [selectedRarity, setSelectedRarity] = useState<string>('all');
+  const [selectedWorkSkill, setSelectedWorkSkill] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<SortOption>('id');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
   const [totalCount, setTotalCount] = useState(0);
+  const [showFilters, setShowFilters] = useState(true);
 
   // Fetch pals from database
   const fetchPals = useCallback(async () => {
@@ -69,6 +93,9 @@ export const PaldexScreen: React.FC<PaldexScreenProps> = ({ navigation }) => {
         element: selectedElement !== 'all' ? selectedElement : undefined,
         rarity: rarityNumber,
         search: searchQuery || undefined,
+        workSkill: selectedWorkSkill !== 'all' ? selectedWorkSkill : undefined,
+        sortBy,
+        sortOrder,
       });
 
       setPals(fetchedPals);
@@ -80,7 +107,11 @@ export const PaldexScreen: React.FC<PaldexScreenProps> = ({ navigation }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [isReady, getAllPals, getPalCount, selectedElement, selectedRarity, searchQuery]);
+  }, [isReady, getAllPals, getPalCount, selectedElement, selectedRarity, selectedWorkSkill, sortBy, sortOrder, searchQuery]);
+
+  const toggleSortOrder = useCallback(() => {
+    setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+  }, []);
 
   // Fetch pals when filters change
   useEffect(() => {
@@ -144,59 +175,131 @@ export const PaldexScreen: React.FC<PaldexScreenProps> = ({ navigation }) => {
         placeholder={t('paldex.searchPlaceholder')}
       />
 
-      <View style={styles.filtersContainer}>
-        <Text style={[styles.filterLabel, { color: theme.colors.textSecondary }]}>
-          {t('paldex.filterByElement')}
-        </Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterScroll}
-        >
-          {elements.map((element) => (
-            <FilterChip
-              key={element}
-              label={
-                element === 'all'
-                  ? t('paldex.allElements')
-                  : t(`elements.${element}`)
-              }
-              selected={selectedElement === element}
-              onPress={() => setSelectedElement(element)}
-              color={
-                element === 'all'
-                  ? theme.colors.primary
-                  : getElementColor(element as PalElement, theme.colors)
-              }
-            />
+      {/* Sort and Filter Toggle */}
+      <View style={styles.sortContainer}>
+        <View style={styles.sortRow}>
+          <Text style={[styles.sortLabel, { color: theme.colors.textSecondary }]}>
+            {t('paldex.sortBy')}:
+          </Text>
+          {(['id', 'name', 'rarity'] as SortOption[]).map((option) => (
+            <TouchableOpacity
+              key={option}
+              style={[
+                styles.sortChip,
+                {
+                  backgroundColor: sortBy === option ? theme.colors.primary : theme.colors.surface,
+                  borderColor: theme.colors.border,
+                },
+              ]}
+              onPress={() => setSortBy(option)}
+            >
+              <Text
+                style={[
+                  styles.sortChipText,
+                  { color: sortBy === option ? '#FFFFFF' : theme.colors.text },
+                ]}
+              >
+                {t(`paldex.sortOptions.${option === 'id' ? 'number' : option}`)}
+              </Text>
+            </TouchableOpacity>
           ))}
-        </ScrollView>
-
-        <Text
-          style={[
-            styles.filterLabel,
-            { color: theme.colors.textSecondary, marginTop: 8 },
-          ]}
+          <TouchableOpacity
+            style={[styles.sortOrderButton, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}
+            onPress={toggleSortOrder}
+          >
+            <Text style={{ color: theme.colors.text }}>{sortOrder === 'asc' ? '↑' : '↓'}</Text>
+          </TouchableOpacity>
+        </View>
+        <TouchableOpacity
+          style={[styles.filterToggle, { backgroundColor: theme.colors.surface }]}
+          onPress={() => setShowFilters(!showFilters)}
         >
-          {t('paldex.filterByRarity')}
-        </Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterScroll}
-        >
-          {rarities.map((rarity) => (
-            <FilterChip
-              key={rarity}
-              label={
-                rarity === 'all' ? t('paldex.allRarities') : t(`rarity.${rarity}`)
-              }
-              selected={selectedRarity === rarity}
-              onPress={() => setSelectedRarity(rarity)}
-            />
-          ))}
-        </ScrollView>
+          <Text style={[styles.filterToggleText, { color: theme.colors.primary }]}>
+            {showFilters ? 'Hide Filters' : 'Show Filters'}
+          </Text>
+        </TouchableOpacity>
       </View>
+
+      {showFilters && (
+        <View style={styles.filtersContainer}>
+          <Text style={[styles.filterLabel, { color: theme.colors.textSecondary }]}>
+            {t('paldex.filterByElement')}
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterScroll}
+          >
+            {elements.map((element) => (
+              <FilterChip
+                key={element}
+                label={
+                  element === 'all'
+                    ? t('paldex.allElements')
+                    : t(`elements.${element}`)
+                }
+                selected={selectedElement === element}
+                onPress={() => setSelectedElement(element)}
+                color={
+                  element === 'all'
+                    ? theme.colors.primary
+                    : getElementColor(element as PalElement, theme.colors)
+                }
+              />
+            ))}
+          </ScrollView>
+
+          <Text
+            style={[
+              styles.filterLabel,
+              { color: theme.colors.textSecondary, marginTop: 8 },
+            ]}
+          >
+            {t('paldex.filterByRarity')}
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterScroll}
+          >
+            {rarities.map((rarity) => (
+              <FilterChip
+                key={rarity}
+                label={
+                  rarity === 'all' ? t('paldex.allRarities') : t(`rarity.${rarity}`)
+                }
+                selected={selectedRarity === rarity}
+                onPress={() => setSelectedRarity(rarity)}
+              />
+            ))}
+          </ScrollView>
+
+          <Text
+            style={[
+              styles.filterLabel,
+              { color: theme.colors.textSecondary, marginTop: 8 },
+            ]}
+          >
+            {t('paldex.filterByWorkSkill')}
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterScroll}
+          >
+            {workSkills.map((skill) => (
+              <FilterChip
+                key={skill}
+                label={
+                  skill === 'all' ? t('paldex.allWorkSkills') : t(`palDetail.${skill}`)
+                }
+                selected={selectedWorkSkill === skill}
+                onPress={() => setSelectedWorkSkill(skill)}
+              />
+            ))}
+          </ScrollView>
+        </View>
+      )}
 
       <FlatList
         data={pals}
@@ -249,6 +352,48 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 14,
     marginTop: 4,
+  },
+  sortContainer: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
+  sortRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 8,
+  },
+  sortLabel: {
+    fontSize: 12,
+    fontWeight: '500',
+    marginRight: 4,
+  },
+  sortChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  sortChipText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  sortOrderButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  filterToggle: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  filterToggleText: {
+    fontSize: 12,
+    fontWeight: '500',
   },
   filtersContainer: {
     paddingHorizontal: 16,

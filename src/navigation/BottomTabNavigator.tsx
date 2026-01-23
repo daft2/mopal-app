@@ -3,7 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../hooks/useTheme';
-import { PaldexScreen, BreedingScreen, SettingsScreen } from '../screens';
+import { PaldexScreen, ItemDexScreen, BreedingScreen, SettingsScreen } from '../screens';
 import { BottomTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<BottomTabParamList>();
@@ -52,6 +52,21 @@ export const BottomTabNavigator: React.FC = () => {
             <TabIcon
               icon="📖"
               label={t('navigation.paldex')}
+              focused={focused}
+              color={color}
+            />
+          ),
+          tabBarLabel: () => null,
+        }}
+      />
+      <Tab.Screen
+        name="ItemDex"
+        component={ItemDexScreen}
+        options={{
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon
+              icon="🎒"
+              label={t('navigation.itemdex')}
               focused={focused}
               color={color}
             />

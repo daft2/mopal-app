@@ -16,6 +16,10 @@ interface UseDatabaseReturn {
     element?: string;
     rarity?: number;
     search?: string;
+    workSkill?: string;
+    workSkillLevel?: number;
+    sortBy?: 'id' | 'name' | 'rarity';
+    sortOrder?: 'asc' | 'desc';
     limit?: number;
     offset?: number;
   }) => Promise<Pal[]>;
@@ -26,6 +30,10 @@ interface UseDatabaseReturn {
   // Breeding operations
   getBreedingResult: (parent1Id: number, parent2Id: number) => Promise<Pal | null>;
   getBreedingCombosForPal: (palId: number) => Promise<Array<{ parent1: Pal; parent2: Pal }>>;
+  // Item operations
+  getAllItems: (options?: { search?: string }) => Promise<Array<{ name: string; palCount: number }>>;
+  getPalsByItemDrop: (itemName: string) => Promise<Array<{ pal: Pal; dropRate: number; minQty: number; maxQty: number }>>;
+  getItemCount: () => Promise<number>;
   // Sync operations
   syncFromApi: () => Promise<{ success: boolean; palsUpdated: number; error?: string }>;
   getLastSyncDate: () => Promise<string | null>;
@@ -76,6 +84,10 @@ export function useDatabase(): UseDatabaseReturn {
     element?: string;
     rarity?: number;
     search?: string;
+    workSkill?: string;
+    workSkillLevel?: number;
+    sortBy?: 'id' | 'name' | 'rarity';
+    sortOrder?: 'asc' | 'desc';
     limit?: number;
     offset?: number;
   }): Promise<Pal[]> => {
@@ -114,6 +126,22 @@ export function useDatabase(): UseDatabaseReturn {
     return databaseService.getBreedingCombosForPal(palId);
   }, [isReady]);
 
+  // Item operations
+  const getAllItems = useCallback(async (options?: { search?: string }): Promise<Array<{ name: string; palCount: number }>> => {
+    if (!isReady) return [];
+    return databaseService.getAllItems(options);
+  }, [isReady]);
+
+  const getPalsByItemDrop = useCallback(async (itemName: string): Promise<Array<{ pal: Pal; dropRate: number; minQty: number; maxQty: number }>> => {
+    if (!isReady) return [];
+    return databaseService.getPalsByItemDrop(itemName);
+  }, [isReady]);
+
+  const getItemCount = useCallback(async (): Promise<number> => {
+    if (!isReady) return 0;
+    return databaseService.getItemCount();
+  }, [isReady]);
+
   // Sync operations
   const syncFromApi = useCallback(async (): Promise<{ success: boolean; palsUpdated: number; error?: string }> => {
     if (!isReady) {
@@ -143,6 +171,9 @@ export function useDatabase(): UseDatabaseReturn {
     getPalCount,
     getBreedingResult,
     getBreedingCombosForPal,
+    getAllItems,
+    getPalsByItemDrop,
+    getItemCount,
     syncFromApi,
     getLastSyncDate,
     needsSync,
