@@ -7,18 +7,10 @@
 import databaseService from './DatabaseService';
 import { PalRecord, PalSuitabilityRecord, PalSkillRecord, PalDropRecord, PalAuraRecord, PalLocationRecord } from './schema';
 
-// API Configuration
-const API_BASE_URL = 'https://paldex.io/api'; // Primary API
-const FALLBACK_API_URL = 'https://palworld-api.vercel.app'; // Fallback
+// API Configuration - Using raw GitHub JSON for reliability
+const API_JSON_URL = 'https://raw.githubusercontent.com/mlg404/palworld-paldex-api/main/src/pals.json';
 
-// API Response types based on mlg404/palworld-paldex-api
-interface ApiPalResponse {
-  content: ApiPal[];
-  page: number;
-  limit: number;
-  count: number;
-  total: number;
-}
+// API Response is a direct array of Pals from GitHub raw JSON
 
 interface ApiPal {
   id: number;
@@ -80,7 +72,8 @@ class ApiSyncService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 5000);
 
-      const response = await fetch(`${API_BASE_URL}?limit=1`, {
+      const response = await fetch(API_JSON_URL, {
+        method: 'HEAD',
         signal: controller.signal,
       });
 
@@ -94,34 +87,30 @@ class ApiSyncService {
   }
 
   /**
-   * Fetch all Pals from the API
+   * Fetch all Pals from the GitHub raw JSON
    */
   async fetchAllPals(): Promise<ApiPal[]> {
-    const allPals: ApiPal[] = [];
-    let page = 1;
-    const limit = 50;
-    let hasMore = true;
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
 
-    while (hasMore) {
-      try {
-        const response = await fetch(`${API_BASE_URL}?page=${page}&limit=${limit}`);
+      const response = await fetch(API_JSON_URL, {
+        signal: controller.signal,
+      });
 
-        if (!response.ok) {
-          throw new Error(`API request failed: ${response.status}`);
-        }
+      clearTimeout(timeoutId);
 
-        const data: ApiPalResponse = await response.json();
-        allPals.push(...data.content);
-
-        hasMore = data.content.length === limit && allPals.length < data.total;
-        page++;
-      } catch (error) {
-        console.error(`Failed to fetch page ${page}:`, error);
-        hasMore = false;
+      if (!response.ok) {
+        throw new Error(`API request failed: ${response.status}`);
       }
-    }
 
-    return allPals;
+      const data: ApiPal[] = await response.json();
+      console.log(`Fetched ${data.length} Pals from API`);
+      return data;
+    } catch (error) {
+      console.error('Failed to fetch Pals:', error);
+      throw error;
+    }
   }
 
   /**
