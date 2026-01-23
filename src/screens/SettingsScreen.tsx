@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,25 +6,103 @@ import {
   SafeAreaView,
   TouchableOpacity,
   Switch,
+  ActivityIndicator,
+  Alert,
+  ScrollView,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../hooks/useTheme';
+import { useDatabase } from '../hooks/useDatabase';
 
 export const SettingsScreen: React.FC = () => {
   const { t } = useTranslation();
   const { theme, themeMode, toggleTheme } = useTheme();
+  const { isReady, getPalCount, syncFromApi, getLastSyncDate, needsSync } = useDatabase();
+
+  const [palCount, setPalCount] = useState<number>(0);
+  const [lastSync, setLastSync] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncNeeded, setSyncNeeded] = useState(false);
+
+  // Load sync info when database is ready
+  useEffect(() => {
+    const loadSyncInfo = async () => {
+      if (isReady) {
+        try {
+          const count = await getPalCount();
+          setPalCount(count);
+
+          const syncDate = await getLastSyncDate();
+          setLastSync(syncDate);
+
+          const needs = await needsSync();
+          setSyncNeeded(needs);
+        } catch (error) {
+          console.error('Failed to load sync info:', error);
+        }
+      }
+    };
+    loadSyncInfo();
+  }, [isReady, getPalCount, getLastSyncDate, needsSync]);
+
+  const handleSync = useCallback(async () => {
+    if (isSyncing) return;
+
+    setIsSyncing(true);
+    try {
+      const result = await syncFromApi();
+      if (result.success) {
+        Alert.alert(
+          'Sync Complete',
+          `Successfully synced ${result.palsUpdated} Pals from the online database.`,
+          [{ text: 'OK' }]
+        );
+        // Refresh counts
+        const count = await getPalCount();
+        setPalCount(count);
+        const syncDate = await getLastSyncDate();
+        setLastSync(syncDate);
+        setSyncNeeded(false);
+      } else {
+        Alert.alert(
+          'Sync Failed',
+          result.error || 'Failed to sync with online database. Please try again later.',
+          [{ text: 'OK' }]
+        );
+      }
+    } catch (error) {
+      Alert.alert(
+        'Sync Error',
+        'An unexpected error occurred while syncing.',
+        [{ text: 'OK' }]
+      );
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [isSyncing, syncFromApi, getPalCount, getLastSyncDate]);
+
+  const formatLastSync = (dateString: string | null): string => {
+    if (!dateString) return 'Never';
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+    } catch {
+      return 'Unknown';
+    }
+  };
 
   return (
     <SafeAreaView
       style={[styles.container, { backgroundColor: theme.colors.background }]}
     >
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: theme.colors.text }]}>
-          {t('settings.title')}
-        </Text>
-      </View>
+      <ScrollView showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Text style={[styles.title, { color: theme.colors.text }]}>
+            {t('settings.title')}
+          </Text>
+        </View>
 
-      {/* Theme Section */}
+        {/* Theme Section */}
       <View
         style={[
           styles.section,
@@ -96,7 +174,68 @@ export const SettingsScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
 
-      {/* About Section */}
+      {/* Data Section */}
+      <View
+        style={[
+          styles.section,
+          {
+            backgroundColor: theme.colors.surface,
+            borderColor: theme.colors.border,
+            borderRadius: theme.borderRadius.lg,
+          },
+        ]}
+      >
+        <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+          Data
+        </Text>
+
+        <View style={styles.dataRow}>
+          <Text style={[styles.settingLabel, { color: theme.colors.text }]}>
+            Pals in Database
+          </Text>
+          <Text style={[styles.dataValue, { color: theme.colors.primary }]}>
+            {palCount}
+          </Text>
+        </View>
+
+        <View style={[styles.dataRow, { marginTop: 12 }]}>
+          <Text style={[styles.settingLabel, { color: theme.colors.text }]}>
+            Last Synced
+          </Text>
+          <Text style={[styles.dataValue, { color: theme.colors.textSecondary }]}>
+            {formatLastSync(lastSync)}
+          </Text>
+        </View>
+
+        <TouchableOpacity
+          style={[
+            styles.syncButton,
+            {
+              backgroundColor: isSyncing ? theme.colors.border : theme.colors.primary,
+              borderRadius: theme.borderRadius.md,
+            },
+          ]}
+          onPress={handleSync}
+          disabled={isSyncing}
+        >
+          {isSyncing ? (
+            <View style={styles.syncButtonContent}>
+              <ActivityIndicator size="small" color="#FFFFFF" />
+              <Text style={styles.syncButtonText}>Syncing...</Text>
+            </View>
+          ) : (
+            <Text style={styles.syncButtonText}>
+              {syncNeeded ? 'Sync Now (Update Available)' : 'Sync from Online'}
+            </Text>
+          )}
+        </TouchableOpacity>
+
+        <Text style={[styles.syncHint, { color: theme.colors.textSecondary }]}>
+          Sync to get the latest Pal data from the Palworld database
+        </Text>
+      </View>
+
+        {/* About Section */}
       <View
         style={[
           styles.section,
@@ -142,15 +281,16 @@ export const SettingsScreen: React.FC = () => {
         </View>
       </View>
 
-      {/* Credits */}
-      <View style={styles.credits}>
-        <Text style={[styles.creditsText, { color: theme.colors.textSecondary }]}>
-          Made with ❤️ for Palworld fans
-        </Text>
-        <Text style={[styles.creditsText, { color: theme.colors.textSecondary }]}>
-          Palworld is a trademark of Pocketpair, Inc.
-        </Text>
-      </View>
+        {/* Credits */}
+        <View style={styles.credits}>
+          <Text style={[styles.creditsText, { color: theme.colors.textSecondary }]}>
+            Made with ❤️ for Palworld fans
+          </Text>
+          <Text style={[styles.creditsText, { color: theme.colors.textSecondary }]}>
+            Palworld is a trademark of Pocketpair, Inc.
+          </Text>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -228,15 +368,43 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   credits: {
-    position: 'absolute',
-    bottom: 40,
-    left: 0,
-    right: 0,
+    marginTop: 16,
+    marginBottom: 40,
     alignItems: 'center',
   },
   creditsText: {
     fontSize: 12,
     marginBottom: 4,
+  },
+  dataRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  dataValue: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  syncButton: {
+    marginTop: 16,
+    padding: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  syncButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  syncButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  syncHint: {
+    marginTop: 8,
+    fontSize: 12,
+    textAlign: 'center',
   },
 });
 

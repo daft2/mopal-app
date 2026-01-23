@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,35 +8,73 @@ import {
   TouchableOpacity,
   Modal,
   FlatList,
+  ActivityIndicator,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../hooks/useTheme';
 import { SearchBar, PalCard, ElementBadge, RarityBadge } from '../components';
-import { pals, searchPals } from '../data/pals';
-import { calculateBreedingResult, findBreedingCombosForPal } from '../utils/breedingCalculator';
+import { useDatabase } from '../hooks/useDatabase';
+import { calculateBreedingResult } from '../utils/breedingCalculator';
 import { Pal } from '../types';
 import { getRarityColor } from '../utils/elementColors';
 
 export const BreedingScreen: React.FC = () => {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const { isReady, isLoading: dbLoading, getAllPals, searchPals } = useDatabase();
 
   const [parent1, setParent1] = useState<Pal | null>(null);
   const [parent2, setParent2] = useState<Pal | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectingParent, setSelectingParent] = useState<1 | 2>(1);
   const [searchQuery, setSearchQuery] = useState('');
+  const [allPals, setAllPals] = useState<Pal[]>([]);
+  const [filteredPals, setFilteredPals] = useState<Pal[]>([]);
+  const [isLoadingPals, setIsLoadingPals] = useState(false);
 
-  const breedingResult = useMemo(() => {
-    if (parent1 && parent2) {
-      return calculateBreedingResult(parent1, parent2);
-    }
-    return null;
-  }, [parent1, parent2]);
+  // Load all pals when database is ready
+  useEffect(() => {
+    const loadPals = async () => {
+      if (isReady) {
+        setIsLoadingPals(true);
+        try {
+          const pals = await getAllPals();
+          setAllPals(pals);
+          setFilteredPals(pals);
+        } catch (error) {
+          console.error('Failed to load pals:', error);
+        } finally {
+          setIsLoadingPals(false);
+        }
+      }
+    };
+    loadPals();
+  }, [isReady, getAllPals]);
 
-  const filteredPals = useMemo(() => {
-    return searchQuery ? searchPals(searchQuery) : pals;
-  }, [searchQuery]);
+  // Filter pals when search query changes
+  useEffect(() => {
+    const filterPals = async () => {
+      if (!isReady) return;
+
+      if (searchQuery.trim()) {
+        try {
+          const results = await searchPals(searchQuery);
+          setFilteredPals(results);
+        } catch (error) {
+          console.error('Search failed:', error);
+          setFilteredPals(allPals);
+        }
+      } else {
+        setFilteredPals(allPals);
+      }
+    };
+    filterPals();
+  }, [searchQuery, isReady, searchPals, allPals]);
+
+  // Calculate breeding result
+  const breedingResult = parent1 && parent2
+    ? calculateBreedingResult(parent1, parent2)
+    : null;
 
   const openPalSelector = useCallback((parentNumber: 1 | 2) => {
     setSelectingParent(parentNumber);
@@ -348,13 +386,29 @@ export const BreedingScreen: React.FC = () => {
             placeholder={t('breeding.searchParent')}
           />
 
-          <FlatList
-            data={filteredPals}
-            renderItem={renderPalItem}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.modalList}
-            showsVerticalScrollIndicator={false}
-          />
+          {dbLoading || isLoadingPals ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color={theme.colors.primary} />
+              <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]}>
+                Loading Pals...
+              </Text>
+            </View>
+          ) : (
+            <FlatList
+              data={filteredPals}
+              renderItem={renderPalItem}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={styles.modalList}
+              showsVerticalScrollIndicator={false}
+              ListEmptyComponent={
+                <View style={styles.emptyContainer}>
+                  <Text style={[styles.emptyText, { color: theme.colors.textSecondary }]}>
+                    {searchQuery ? 'No Pals found' : 'No Pals available'}
+                  </Text>
+                </View>
+              }
+            />
+          )}
         </SafeAreaView>
       </Modal>
     </SafeAreaView>
@@ -539,6 +593,23 @@ const styles = StyleSheet.create({
   modalList: {
     paddingHorizontal: 16,
     paddingBottom: 40,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 14,
+  },
+  emptyContainer: {
+    paddingVertical: 40,
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontSize: 14,
   },
 });
 
