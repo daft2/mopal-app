@@ -206,7 +206,13 @@ class DatabaseService {
 
     const rows = await db.getAllAsync<PalRecord>(query, params);
 
-    return Promise.all(rows.map((row) => this.hydratePal(row)));
+    // Process sequentially to avoid SQLite statement conflicts
+    const pals: Pal[] = [];
+    for (const row of rows) {
+      const pal = await this.hydratePal(row);
+      pals.push(pal);
+    }
+    return pals;
   }
 
   /**
