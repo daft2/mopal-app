@@ -10,16 +10,14 @@ const Tab = createBottomTabNavigator<BottomTabParamList>();
 
 type TabIconProps = {
   icon: string;
-  label: string;
   focused: boolean;
   color: string;
 };
 
-const TabIcon: React.FC<TabIconProps> = ({ icon, label, focused, color }) => {
+const TabIcon: React.FC<TabIconProps> = ({ icon, focused, color }) => {
   return (
-    <View style={styles.tabIconContainer}>
-      <Text style={[styles.tabIcon, { opacity: focused ? 1 : 0.7 }]}>{icon}</Text>
-      <Text style={[styles.tabLabel, { color }]}>{label}</Text>
+    <View style={[styles.tabIconContainer, { opacity: focused ? 1 : 0.7 }]}>
+      <Text style={[styles.tabIcon, { color }]}>{icon}</Text>
     </View>
   );
 };
@@ -36,12 +34,16 @@ export const BottomTabNavigator: React.FC = () => {
           backgroundColor: theme.colors.surface,
           borderTopColor: theme.colors.border,
           borderTopWidth: 1,
-          height: 80,
-          paddingBottom: 20,
-          paddingTop: 10,
+          height: 60,
+          paddingBottom: 8,
+          paddingTop: 8,
         },
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.textSecondary,
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '500',
+        },
       }}
     >
       <Tab.Screen
@@ -49,14 +51,9 @@ export const BottomTabNavigator: React.FC = () => {
         component={PaldexScreen}
         options={{
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon
-              icon="📖"
-              label={t('navigation.paldex')}
-              focused={focused}
-              color={color}
-            />
+            <TabIcon icon="P" focused={focused} color={color} />
           ),
-          tabBarLabel: () => null,
+          tabBarLabel: t('navigation.paldex'),
         }}
       />
       <Tab.Screen
@@ -64,14 +61,9 @@ export const BottomTabNavigator: React.FC = () => {
         component={ItemDexScreen}
         options={{
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon
-              icon="🎒"
-              label={t('navigation.itemdex')}
-              focused={focused}
-              color={color}
-            />
+            <TabIcon icon="I" focused={focused} color={color} />
           ),
-          tabBarLabel: () => null,
+          tabBarLabel: t('navigation.itemdex'),
         }}
       />
       <Tab.Screen
@@ -79,14 +71,9 @@ export const BottomTabNavigator: React.FC = () => {
         component={BreedingScreen}
         options={{
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon
-              icon="❤️"
-              label={t('navigation.breeding')}
-              focused={focused}
-              color={color}
-            />
+            <TabIcon icon="B" focused={focused} color={color} />
           ),
-          tabBarLabel: () => null,
+          tabBarLabel: t('navigation.breeding'),
         }}
       />
       <Tab.Screen
@@ -94,14 +81,9 @@ export const BottomTabNavigator: React.FC = () => {
         component={SettingsScreen}
         options={{
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon
-              icon="⚙️"
-              label={t('navigation.settings')}
-              focused={focused}
-              color={color}
-            />
+            <TabIcon icon="S" focused={focused} color={color} />
           ),
-          tabBarLabel: () => null,
+          tabBarLabel: t('navigation.settings'),
         }}
       />
     </Tab.Navigator>
@@ -110,16 +92,16 @@ export const BottomTabNavigator: React.FC = () => {
 
 const styles = StyleSheet.create({
   tabIconContainer: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: 'rgba(99, 102, 241, 0.1)',
   },
   tabIcon: {
-    fontSize: 24,
-    marginBottom: 4,
-  },
-  tabLabel: {
-    fontSize: 10,
-    fontWeight: '500',
+    fontSize: 14,
+    fontWeight: 'bold',
   },
 });
 

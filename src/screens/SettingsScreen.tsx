@@ -284,7 +284,7 @@ export const SettingsScreen: React.FC = () => {
         {/* Credits */}
         <View style={styles.credits}>
           <Text style={[styles.creditsText, { color: theme.colors.textSecondary }]}>
-            Made with ❤️ for Palworld fans
+            Made for Palworld fans
           </Text>
           <Text style={[styles.creditsText, { color: theme.colors.textSecondary }]}>
             Palworld is a trademark of Pocketpair, Inc.
