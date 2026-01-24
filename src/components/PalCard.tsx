@@ -1,30 +1,38 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { Pal, WorkSuitability } from '../types';
 import { useTheme } from '../hooks/useTheme';
 import { getRarityColor } from '../utils/elementColors';
+import { getWorkIconUrl, getWorkEmoji } from '../utils/assetUrls';
 import ElementBadge from './ElementBadge';
 import RarityBadge from './RarityBadge';
-
-const workIcons: Record<keyof WorkSuitability, string> = {
-  kindling: '🔥',
-  watering: '💧',
-  planting: '🌱',
-  electricity: '⚡',
-  handiwork: '🔧',
-  gathering: '🧺',
-  lumbering: '🪓',
-  mining: '⛏️',
-  medicine: '💊',
-  cooling: '❄️',
-  transporting: '📦',
-  farming: '🌾',
-};
 
 type PalCardProps = {
   pal: Pal;
   onPress?: () => void;
   compact?: boolean;
+};
+
+const WorkIcon: React.FC<{ workType: keyof WorkSuitability; size: number }> = ({
+  workType,
+  size,
+}) => {
+  const [imageError, setImageError] = useState(false);
+  const iconUrl = getWorkIconUrl(workType);
+  const emoji = getWorkEmoji(workType);
+
+  if (imageError || !iconUrl) {
+    return <Text style={{ fontSize: size - 2 }}>{emoji}</Text>;
+  }
+
+  return (
+    <Image
+      source={{ uri: iconUrl }}
+      style={{ width: size, height: size }}
+      resizeMode="contain"
+      onError={() => setImageError(true)}
+    />
+  );
 };
 
 export const PalCard: React.FC<PalCardProps> = ({ pal, onPress, compact = false }) => {
@@ -161,7 +169,7 @@ export const PalCard: React.FC<PalCardProps> = ({ pal, onPress, compact = false 
                   },
                 ]}
               >
-                <Text style={styles.workIcon}>{workIcons[type]}</Text>
+                <WorkIcon workType={type} size={18} />
                 <Text style={[styles.workLevel, { color: theme.colors.primary }]}>
                   {pal.workSuitability[type]}
                 </Text>
