@@ -6,6 +6,7 @@ import {
   ScrollView,
   SafeAreaView,
   TouchableOpacity,
+  Image,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../hooks/useTheme';
@@ -83,12 +84,21 @@ export const PalDetailScreen: React.FC<PalDetailScreenProps> = ({
                 {
                   backgroundColor: `${rarityColor}40`,
                   borderRadius: theme.borderRadius.full,
+                  overflow: 'hidden',
                 },
               ]}
             >
-              <Text style={[styles.avatarText, { color: rarityColor }]}>
-                {pal.name.charAt(0)}
-              </Text>
+              {pal.imageUrl ? (
+                <Image
+                  source={{ uri: pal.imageUrl }}
+                  style={styles.palImage}
+                  resizeMode="contain"
+                />
+              ) : (
+                <Text style={[styles.avatarText, { color: rarityColor }]}>
+                  {pal.name.charAt(0)}
+                </Text>
+              )}
             </View>
 
             <View style={styles.headerInfo}>
@@ -429,10 +439,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   avatar: {
-    width: 80,
-    height: 80,
+    width: 90,
+    height: 90,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  palImage: {
+    width: '100%',
+    height: '100%',
   },
   avatarText: {
     fontSize: 40,

@@ -1,10 +1,25 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Pal } from '../types';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { Pal, WorkSuitability } from '../types';
 import { useTheme } from '../hooks/useTheme';
 import { getRarityColor } from '../utils/elementColors';
 import ElementBadge from './ElementBadge';
 import RarityBadge from './RarityBadge';
+
+const workIcons: Record<keyof WorkSuitability, string> = {
+  kindling: '🔥',
+  watering: '💧',
+  planting: '🌱',
+  electricity: '⚡',
+  handiwork: '🔧',
+  gathering: '🧺',
+  lumbering: '🪓',
+  mining: '⛏️',
+  medicine: '💊',
+  cooling: '❄️',
+  transporting: '📦',
+  farming: '🌾',
+};
 
 type PalCardProps = {
   pal: Pal;
@@ -36,12 +51,21 @@ export const PalCard: React.FC<PalCardProps> = ({ pal, onPress, compact = false 
             {
               backgroundColor: `${rarityColor}20`,
               borderRadius: theme.borderRadius.md,
+              overflow: 'hidden',
             },
           ]}
         >
-          <Text style={styles.compactAvatarText}>
-            {pal.name.charAt(0).toUpperCase()}
-          </Text>
+          {pal.imageUrl ? (
+            <Image
+              source={{ uri: pal.imageUrl }}
+              style={styles.compactImage}
+              resizeMode="contain"
+            />
+          ) : (
+            <Text style={[styles.compactAvatarText, { color: rarityColor }]}>
+              {pal.name.charAt(0).toUpperCase()}
+            </Text>
+          )}
         </View>
         <View style={styles.compactInfo}>
           <Text
@@ -57,6 +81,13 @@ export const PalCard: React.FC<PalCardProps> = ({ pal, onPress, compact = false 
       </TouchableOpacity>
     );
   }
+
+  // Get active work suitabilities (level > 0)
+  const workTypes: Array<keyof WorkSuitability> = [
+    'kindling', 'watering', 'planting', 'electricity', 'handiwork', 'gathering',
+    'lumbering', 'mining', 'medicine', 'cooling', 'transporting', 'farming',
+  ];
+  const activeWorkTypes = workTypes.filter((type) => pal.workSuitability[type] > 0);
 
   return (
     <TouchableOpacity
@@ -78,12 +109,21 @@ export const PalCard: React.FC<PalCardProps> = ({ pal, onPress, compact = false 
             {
               backgroundColor: `${rarityColor}20`,
               borderRadius: theme.borderRadius.lg,
+              overflow: 'hidden',
             },
           ]}
         >
-          <Text style={[styles.avatarText, { color: rarityColor }]}>
-            {pal.name.charAt(0).toUpperCase()}
-          </Text>
+          {pal.imageUrl ? (
+            <Image
+              source={{ uri: pal.imageUrl }}
+              style={styles.palImage}
+              resizeMode="contain"
+            />
+          ) : (
+            <Text style={[styles.avatarText, { color: rarityColor }]}>
+              {pal.name.charAt(0).toUpperCase()}
+            </Text>
+          )}
         </View>
         <View style={styles.headerInfo}>
           <View style={styles.nameRow}>
@@ -102,46 +142,39 @@ export const PalCard: React.FC<PalCardProps> = ({ pal, onPress, compact = false 
           </View>
         </View>
       </View>
-      <Text
-        style={[styles.description, { color: theme.colors.textSecondary }]}
-        numberOfLines={2}
-      >
-        {pal.description}
-      </Text>
-      <View style={styles.statsPreview}>
-        <View style={styles.statItem}>
-          <Text style={[styles.statLabel, { color: theme.colors.textSecondary }]}>
-            HP
+
+      {/* Work Suitability Section */}
+      {activeWorkTypes.length > 0 && (
+        <View style={[styles.workSuitabilityPreview, { borderTopColor: theme.colors.border }]}>
+          <Text style={[styles.workLabel, { color: theme.colors.textSecondary }]}>
+            Work Skills
           </Text>
-          <Text style={[styles.statValue, { color: theme.colors.text }]}>
-            {pal.stats.hp}
-          </Text>
+          <View style={styles.workIconsRow}>
+            {activeWorkTypes.slice(0, 6).map((type) => (
+              <View
+                key={type}
+                style={[
+                  styles.workBadge,
+                  {
+                    backgroundColor: theme.colors.background,
+                    borderRadius: theme.borderRadius.sm,
+                  },
+                ]}
+              >
+                <Text style={styles.workIcon}>{workIcons[type]}</Text>
+                <Text style={[styles.workLevel, { color: theme.colors.primary }]}>
+                  {pal.workSuitability[type]}
+                </Text>
+              </View>
+            ))}
+            {activeWorkTypes.length > 6 && (
+              <Text style={[styles.moreWork, { color: theme.colors.textSecondary }]}>
+                +{activeWorkTypes.length - 6}
+              </Text>
+            )}
+          </View>
         </View>
-        <View style={styles.statItem}>
-          <Text style={[styles.statLabel, { color: theme.colors.textSecondary }]}>
-            ATK
-          </Text>
-          <Text style={[styles.statValue, { color: theme.colors.text }]}>
-            {pal.stats.attack}
-          </Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={[styles.statLabel, { color: theme.colors.textSecondary }]}>
-            DEF
-          </Text>
-          <Text style={[styles.statValue, { color: theme.colors.text }]}>
-            {pal.stats.defense}
-          </Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={[styles.statLabel, { color: theme.colors.textSecondary }]}>
-            SPD
-          </Text>
-          <Text style={[styles.statValue, { color: theme.colors.text }]}>
-            {pal.stats.speed}
-          </Text>
-        </View>
-      </View>
+      )}
     </TouchableOpacity>
   );
 };
@@ -155,13 +188,16 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    marginBottom: 12,
   },
   avatar: {
-    width: 60,
-    height: 60,
+    width: 70,
+    height: 70,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  palImage: {
+    width: '100%',
+    height: '100%',
   },
   avatarText: {
     fontSize: 28,
@@ -189,29 +225,44 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginTop: 4,
   },
-  description: {
-    fontSize: 13,
-    lineHeight: 18,
-    marginBottom: 12,
-  },
-  statsPreview: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
+  // Work Suitability styles
+  workSuitabilityPreview: {
     paddingTop: 12,
+    marginTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
   },
-  statItem: {
+  workLabel: {
+    fontSize: 11,
+    fontWeight: '500',
+    marginBottom: 8,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  workIconsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
   },
-  statLabel: {
-    fontSize: 10,
-    fontWeight: '500',
-    marginBottom: 2,
+  workBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    marginRight: 6,
+    marginBottom: 4,
   },
-  statValue: {
-    fontSize: 16,
+  workIcon: {
+    fontSize: 14,
+  },
+  workLevel: {
+    fontSize: 12,
     fontWeight: 'bold',
+    marginLeft: 4,
+  },
+  moreWork: {
+    fontSize: 12,
+    fontWeight: '500',
+    marginLeft: 4,
   },
   // Compact styles
   compactContainer: {
@@ -222,10 +273,14 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   compactAvatar: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  compactImage: {
+    width: '100%',
+    height: '100%',
   },
   compactAvatarText: {
     fontSize: 18,

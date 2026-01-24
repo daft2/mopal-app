@@ -9,6 +9,7 @@ import {
   Modal,
   ActivityIndicator,
   RefreshControl,
+  Image,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme, useDatabase } from '../hooks';
@@ -164,12 +165,21 @@ export const ItemDexScreen: React.FC<ItemDexScreenProps> = ({ navigation }) => {
               {
                 backgroundColor: `${getRarityColor(item.pal.rarity)}20`,
                 borderRadius: theme.borderRadius.md,
+                overflow: 'hidden',
               },
             ]}
           >
-            <Text style={[styles.palAvatarText, { color: getRarityColor(item.pal.rarity) }]}>
-              {item.pal.name.charAt(0)}
-            </Text>
+            {item.pal.imageUrl ? (
+              <Image
+                source={{ uri: item.pal.imageUrl }}
+                style={styles.palAvatarImage}
+                resizeMode="contain"
+              />
+            ) : (
+              <Text style={[styles.palAvatarText, { color: getRarityColor(item.pal.rarity) }]}>
+                {item.pal.name.charAt(0)}
+              </Text>
+            )}
           </View>
           <View style={styles.palNameContainer}>
             <Text style={[styles.palName, { color: theme.colors.text }]}>
@@ -444,11 +454,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   palAvatar: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
+  },
+  palAvatarImage: {
+    width: '100%',
+    height: '100%',
   },
   palAvatarText: {
     fontSize: 18,

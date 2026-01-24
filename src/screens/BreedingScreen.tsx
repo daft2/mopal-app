@@ -9,6 +9,7 @@ import {
   Modal,
   FlatList,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../hooks/useTheme';
@@ -126,12 +127,21 @@ export const BreedingScreen: React.FC = () => {
                 {
                   backgroundColor: `${rarityColor}20`,
                   borderRadius: theme.borderRadius.md,
+                  overflow: 'hidden',
                 },
               ]}
             >
-              <Text style={[styles.parentAvatarText, { color: rarityColor }]}>
-                {parent.name.charAt(0)}
-              </Text>
+              {parent.imageUrl ? (
+                <Image
+                  source={{ uri: parent.imageUrl }}
+                  style={styles.parentAvatarImage}
+                  resizeMode="contain"
+                />
+              ) : (
+                <Text style={[styles.parentAvatarText, { color: rarityColor }]}>
+                  {parent.name.charAt(0)}
+                </Text>
+              )}
             </View>
             <Text style={[styles.parentName, { color: theme.colors.text }]}>
               {parent.name}
@@ -238,17 +248,26 @@ export const BreedingScreen: React.FC = () => {
                   {
                     backgroundColor: `${getRarityColor(breedingResult.offspring.rarity)}20`,
                     borderRadius: theme.borderRadius.lg,
+                    overflow: 'hidden',
                   },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.offspringAvatarText,
-                    { color: getRarityColor(breedingResult.offspring.rarity) },
-                  ]}
-                >
-                  {breedingResult.offspring.name.charAt(0)}
-                </Text>
+                {breedingResult.offspring.imageUrl ? (
+                  <Image
+                    source={{ uri: breedingResult.offspring.imageUrl }}
+                    style={styles.offspringAvatarImage}
+                    resizeMode="contain"
+                  />
+                ) : (
+                  <Text
+                    style={[
+                      styles.offspringAvatarText,
+                      { color: getRarityColor(breedingResult.offspring.rarity) },
+                    ]}
+                  >
+                    {breedingResult.offspring.name.charAt(0)}
+                  </Text>
+                )}
               </View>
 
               <Text style={[styles.offspringName, { color: theme.colors.text }]}>
@@ -442,11 +461,15 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   parentAvatar: {
-    width: 60,
-    height: 60,
+    width: 64,
+    height: 64,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 8,
+  },
+  parentAvatarImage: {
+    width: '100%',
+    height: '100%',
   },
   parentAvatarText: {
     fontSize: 28,
@@ -498,11 +521,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   offspringAvatar: {
-    width: 80,
-    height: 80,
+    width: 90,
+    height: 90,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
+  },
+  offspringAvatarImage: {
+    width: '100%',
+    height: '100%',
   },
   offspringAvatarText: {
     fontSize: 40,
